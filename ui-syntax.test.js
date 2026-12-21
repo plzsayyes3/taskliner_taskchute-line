@@ -394,6 +394,18 @@ test('running task row offers finish-and-next when another pending task exists',
   assert.match(html,/nextAction\.title='終了して次へ';nextAction\.setAttribute\('aria-label','終了して次へ'\);actions\.append\(nextAction\)/);
 });
 
+test('running task can end at a selected time and start the next task at the same time',()=>{
+  const current={id:'current',status:'running',start:'09:12',end:'',actualMin:0,completed:false};
+  const next={id:'next',status:'todo',start:'',end:'',actualMin:0,completed:false,deferred:false,skipDate:''};
+  const documentNodes=[{type:'task',id:'current'},{type:'task',id:'next'}];
+  let saves=0;
+  const advance=appFunction('advanceRunningTask',{tasks:[current,next],documentNodes,finishAndStartNext:appFunction('finishAndStartNext',{findFirstTodoInDocument:appFunction('findFirstTodoInDocument')}),nowTime:()=>'09:37',stateOf:task=>task.status,elapsed:(from,to)=>37,save:()=>saves++,toast:()=>{}});
+  assert.equal(advance('current','09:49'),true);
+  assert.deepEqual([current.end,current.actualMin,current.completed],['09:49',37,true]);
+  assert.deepEqual([next.start,next.end,next.completed],['09:49','',false]);
+  assert.equal(saves,1);
+});
+
 test('running task row mirrors live estimate progress from the mobile dock',()=>{
   const html=fs.readFileSync('app.html','utf8');
   assert.match(html,/function createRunningRowProgress\(running\)/);
